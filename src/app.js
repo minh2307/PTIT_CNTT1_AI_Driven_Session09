@@ -86,12 +86,34 @@ function handleBorrow(params) {
   return { code: 0, lines: [`Đã tạo phiếu ${loanCode}: ${book.code} cho ${reader.code}, hạn trả ${formatDate(dueDate)}`] };
 }
 
+function handleReturn(params) {
+  const rawLoan = String(params[1] || '').trim();
+  if (!rawLoan) {
+    return { code: 1, errors: ['Cách dùng: node src/app.js return <mã phiếu>'] };
+  }
+  const loans = readData('loans');
+  const loan = findByCode(loans, rawLoan);
+  if (!loan) return { code: 1, errors: [`Không có phiếu ${rawLoan}`] };
+  if (loan.return_date !== null) {
+    return { code: 1, errors: [`Phiếu ${loan.code} đã trả ngày ${formatDate(loan.return_date)}`] };
+  }
+
+  const currentDay = today();
+  loan.return_date = currentDay;
+  writeData('loans', loans);
+
+  const late = daysBetween(loan.due_date, currentDay);
+  const suffix = late > 0 ? ` (trễ ${late} ngày)` : '';
+  return { code: 0, lines: [`Đã trả phiếu ${loan.code}: ${loan.book} của ${loan.reader}${suffix}`] };
+}
+
 // Chạy một lệnh. params: mảng chữ sau "node src/app.js", ví dụ ['borrow', 'S03', 'BD05'].
 // Trả { code: mã thoát, lines: các dòng in ra màn hình (console.log), errors: các dòng báo lỗi (console.error) }.
 function run(params) {
   const cmd = params[0];
   if (cmd === 'books') return handleBooks();
   if (cmd === 'borrow') return handleBorrow(params);
+  if (cmd === 'return') return handleReturn(params);
   return { code: 1, errors: USAGE };
 }
 
