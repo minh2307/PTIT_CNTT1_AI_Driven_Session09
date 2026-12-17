@@ -9,6 +9,7 @@ const USAGE = [
   '  node src/app.js borrow <mã sách> <mã bạn đọc>   tạo phiếu mượn, hạn trả sau 14 ngày',
   '  node src/app.js return <mã phiếu>               trả sách',
   '  node src/app.js overdue                         phiếu quá hạn chưa trả',
+  '  node src/app.js search <từ khóa>                tìm sách theo tên hoặc tác giả',
 ];
 
 function countAvailable(book, loans) {
@@ -120,6 +121,32 @@ function handleOverdue() {
   return { code: 0, lines };
 }
 
+function removeDiacritics(s) {
+  return String(s || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
+    .toLowerCase();
+}
+
+function handleSearch(params) {
+  const rawQuery = params.slice(1).join(' ').trim();
+  if (!rawQuery) {
+    return { code: 1, errors: ['Cách dùng: node src/app.js search <từ khóa>'] };
+  }
+  const needle = removeDiacritics(rawQuery);
+  const books = readData('books');
+  const loans = readData('loans');
+  const matched = books.filter(
+    b => removeDiacritics(b.name).includes(needle) || removeDiacritics(b.author).includes(needle)
+  );
+  if (!matched.length) {
+    return { code: 0, lines: [`Không tìm thấy sách phù hợp với "${rawQuery}"`] };
+  }
+  return { code: 0, lines: matched.map(b => formatBookLine(b, loans)) };
+}
+
 // Chạy một lệnh. params: mảng chữ sau "node src/app.js", ví dụ ['borrow', 'S03', 'BD05'].
 // Trả { code: mã thoát, lines: các dòng in ra màn hình (console.log), errors: các dòng báo lỗi (console.error) }.
 function run(params) {
@@ -128,6 +155,7 @@ function run(params) {
   if (cmd === 'borrow') return handleBorrow(params);
   if (cmd === 'return') return handleReturn(params);
   if (cmd === 'overdue') return handleOverdue();
+  if (cmd === 'search') return handleSearch(params);
   return { code: 1, errors: USAGE };
 }
 

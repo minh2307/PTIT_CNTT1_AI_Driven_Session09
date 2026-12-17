@@ -4,6 +4,7 @@
 - `npm test` — chạy bộ test hợp đồng (`test/contract.test.js`).
 - `node scripts/try.js books` — chạy thử lệnh trên bản sao dữ liệu với hôm nay là 18/12/2026.
 - `node scripts/try.js borrow S03 BD05` — thử mượn sách trên bản sao dữ liệu.
+- `node scripts/try.js search mang` — tìm sách theo từ khóa không dấu trên bản sao dữ liệu.
 - `node src/app.js` — chạy trực tiếp ứng dụng dòng lệnh Node.
 
 ## Cấu trúc thư mục
